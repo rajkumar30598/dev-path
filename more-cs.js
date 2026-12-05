@@ -216,7 +216,7 @@ function coins(list, amount) {
   return dp[amount] === Infinity ? -1 : dp[amount];
 }
 console.log(coins([1, 5, 10, 25], 63));` }, run: true },
-  { id: 'interview', t: 'Solving Problems: An Interview Method',
+  { id: 'interview-method', t: 'Solving Problems: An Interview Method',
     b: `<ol class="flow"><li><span><b>Understand</b>: restate the problem, ask about input size and edge cases (empty, duplicates, negative).</span></li><li><span><b>Examples</b>: work one small case by hand.</span></li><li><span><b>Brute force</b> first, say its Big-O.</span></li><li><span><b>Improve</b>: which pattern fits? hash map, two pointers, sliding window, sort first, BFS/DFS, heap, DP.</span></li><li><span><b>Code</b> it cleanly, talking as you go.</span></li><li><span><b>Test</b> with your examples and edge cases; state final time and space.</span></li></ol>
 <p>Practise on sites like LeetCode or NeetCode: a few problems a week, grouped by pattern.</p>` }
   ]},

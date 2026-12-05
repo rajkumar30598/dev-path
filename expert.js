@@ -271,7 +271,7 @@ trivy image tasks-api:1` } },
 <li>Frontend performance and builds: ` + L('fe-tooling-overview', 'Build Tools &amp; Performance') + `</li>
 <li>Docker and Compose: ` + L('docker-overview', 'Docker') + `, ` + L('nginx-overview', 'Nginx') + `</li>
 <li>CI pipelines: ` + L('cicd-overview', 'CI/CD') + `</li>
-<li>Build the full project: ` + L('taskapp-plan', 'Build It Yourself') + `</li></ul>
+<li>Build the full project: ` + L('zero2cloud-plan', 'Build It Yourself') + `</li></ul>
 <div class="step-box"><b>You are ready for Level 4 when</b><p>you can take a ticket that touches UI, API, database and events, deliver it with tests, and verify it after deploy, without help.</p></div>` },
 
   { id: 'level-4', t: 'Level 4 · Senior Engineer',
