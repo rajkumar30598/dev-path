@@ -265,6 +265,6 @@ location /api/ {
     recap: RC('Production Operations', {
       know: ['What each environment is for.', 'How to store, scope and rotate secrets.', 'Why restores must be practised.', 'RPO and RTO.', 'How feature flags separate deploy from release.', 'Why runbooks and on-call exist.'],
       mistakes: ['Testing directly in production.', 'Shared, never-rotated passwords.', 'Backups that were never restored.'],
-      next: `<p>Put it all together: <a href="#taskapp-plan">Build It Yourself</a>.</p>` })
+      next: `<p>Put it all together: <a href="#zero2cloud-plan">Build It Yourself</a>.</p>` })
   };
 })();
