@@ -189,7 +189,7 @@ details[open] > summary .chev { transform: rotate(90deg); }
 .editor { min-width: 0; background: var(--bg); }
 .tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; height: var(--tab-h); display: flex; align-items: stretch; background: var(--tabs); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
-.menu-btn { display: none; flex: none; width: 44px; border: 0; border-right: 1px solid var(--line); background: none; color: var(--ink); cursor: pointer; place-items: center; }
+.menu-btn { display: none; position: sticky; left: 0; z-index: 3; flex: none; width: 44px; border: 0; border-right: 1px solid var(--line); background: var(--tabs); box-shadow: 14px 0 14px -8px var(--tabs); color: var(--ink); cursor: pointer; place-items: center; }
 .menu-btn svg { width: 18px; height: 18px; }
 .tab { position: relative; flex: none; max-width: 240px; display: flex; align-items: center; padding: 0 6px 0 0; border-right: 1px solid var(--line); color: var(--dim); font-size: 12.5px; white-space: nowrap; }
 .tab .tlink { display: flex; align-items: center; gap: 7px; height: 100%; padding: 0 6px 0 12px; color: inherit; text-decoration: none; min-width: 0; }
@@ -1070,6 +1070,16 @@ dialog.prefs::backdrop { background: rgba(4, 7, 10, .58); backdrop-filter: blur(
 <script src="iqcat3-arch.js"></script>
 <script src="iqcat3-fields.js"></script>
 <script src="iqcat3-zero2cloud.js"></script>
+<script src="enrich-01.js"></script>
+<script src="enrich-02.js"></script>
+<script src="enrich-03.js"></script>
+<script src="enrich-04.js"></script>
+<script src="enrich-05.js"></script>
+<script src="enrich-06.js"></script>
+<script src="enrich-07.js"></script>
+<script src="enrich-08.js"></script>
+<script src="enrich-09.js"></script>
+<script src="enrich-10.js"></script>
 <script src="interview.js"></script>
 <script>
 (function () {
@@ -1077,6 +1087,7 @@ dialog.prefs::backdrop { background: rgba(4, 7, 10, .58); backdrop-filter: blur(
   var EXTRAS = window.SCHOOL_EXTRAS || {};
   var SCEN = window.SCHOOL_SCENARIOS || {};
   var DEEP = window.SCHOOL_DEEP || {};
+  var ENRICH = window.SCHOOL_ENRICH || {};
   (window.SCHOOL_ADD_TOPICS || []).forEach(function (add) {
     var tr = TRACKS.find(function (t) { return t.id === add.track; }); if (!tr) return;
     var at = tr.topics.findIndex(function (t) { return t.id === add.after; });
@@ -1108,6 +1119,7 @@ dialog.prefs::backdrop { background: rgba(4, 7, 10, .58); backdrop-filter: blur(
       tp.track = tr; topics[tp.id] = tp;
       tp.lessons.forEach(function (l, i) {
         l.key = tp.id + '-' + l.id; l.topic = tp; l.idx = i;
+        if (ENRICH[l.key] && !l.enriched) { l.b += ENRICH[l.key]; l.enriched = true; }
         lessons[l.key] = l; flat.push(l);
       });
     });
@@ -1467,7 +1479,9 @@ dialog.prefs::backdrop { background: rgba(4, 7, 10, .58); backdrop-filter: blur(
     $tm.hidden = false;
     renderTmList(); placeTabsMenu();
     more.setAttribute('aria-expanded', 'true'); more.classList.add('open');
-    $tmInput.focus();
+    // On touch screens, focusing the filter pops the keyboard (and resizes the window), so only do it with a real pointer.
+    if (FINE_POINTER) $tmInput.focus();
+    else { var first = $tmList.querySelector('[data-go]'); if (first) first.focus({ preventScroll: true }); }
   }
   function closeTabsMenu(refocus) {
     if ($tm.hidden) return;
@@ -1535,7 +1549,14 @@ dialog.prefs::backdrop { background: rgba(4, 7, 10, .58); backdrop-filter: blur(
     e.stopPropagation();   // keys in the menu never move between lessons
   });
   document.addEventListener('mousedown', function (e) { if (!e.target.closest('#tabsMenu') && !e.target.closest('#tabsMore')) closeTabsMenu(); });
-  window.addEventListener('resize', function () { closeTabsMenu(); updateOverflow(); });
+  var FINE_POINTER = window.matchMedia ? matchMedia('(hover: hover) and (pointer: fine)').matches : true;
+  // Mobile keyboards and URL bars change the height on their own; only a width change closes the menu.
+  var lastW = innerWidth;
+  window.addEventListener('resize', function () {
+    var wChanged = innerWidth !== lastW; lastW = innerWidth;
+    if (wChanged) closeTabsMenu(); else if (!$tm.hidden) placeTabsMenu();
+    updateOverflow();
+  });
   $tabs.addEventListener('scroll', function () { updateOverflow(); }, { passive: true });
   if (window.ResizeObserver) new ResizeObserver(function () { updateOverflow(); }).observe($tabs);
   function closeTabs(keys) {
@@ -1761,10 +1782,45 @@ dialog.prefs::backdrop { background: rgba(4, 7, 10, .58); backdrop-filter: blur(
       (l.next ? '<a class="next" href="#' + l.next.key + '"><small>next lesson</small><b>' + esc(l.next.t) + '</b><small>' + esc(l.next.topic.track.name + ' › ' + l.next.topic.name) + '</small><span class="arr">' + I('M5 12h14M13 6l6 6-6 6', 2) + '</span></a>'
               : '<a class="next" href="#roadmap"><small>you finished the course</small><b>Back to the learning path</b><small>Review any topic</small><span class="arr">' + I('M5 12h14M13 6l6 6-6 6', 2) + '</span></a>') + '</div></article><aside class="otp" aria-label="Outline"></aside></div>';
     $main.innerHTML = h;
+    splitLongParas($main);
     updateNav(l);
     renderChrome(l);
     buildToc(l);
     window.scrollTo(0, 0);
+  }
+  /* ----- readable paragraphs: break long text blocks into short paragraphs of 2-3 sentences ----- */
+  var PARA_MAX = 300, PARA_TARGET = 190, PARA_TAIL = 80;
+  var NOT_END = /(?:\b(?:e\.g|i\.e|vs|etc|approx|incl|Mr|Ms|Dr|No|Fig)|\b[A-Z])\.$/;
+  function splitLongParas(root) {
+    [].slice.call(root.querySelectorAll('.content p')).forEach(function (p) {
+      var total = p.textContent.length;
+      if (total <= PARA_MAX || p.querySelector('br, div, pre, ul, ol, table')) return;
+      // Candidate cut points: after ". ", "! " or "? " in plain text directly inside the paragraph, before a capital or digit.
+      var cuts = [], seen = 0;
+      [].slice.call(p.childNodes).forEach(function (n) {
+        var len = n.textContent.length;
+        if (n.nodeType === 3) {
+          var re = /[.!?]["”')]?\s+(?=["“(]?[A-Z0-9])/g, m;
+          while ((m = re.exec(n.data))) {
+            var end = m.index + m[0].length;
+            if (NOT_END.test(n.data.slice(0, m.index + 1))) continue;
+            cuts.push({ node: n, off: end, at: seen + end });
+          }
+        }
+        seen += len;
+      });
+      // Pick cuts greedily: each chunk at least PARA_TARGET long, and never leave a tiny last chunk.
+      var chosen = [], from = 0;
+      cuts.forEach(function (c) { if (c.at - from >= PARA_TARGET && total - c.at >= PARA_TAIL) { chosen.push(c); from = c.at; } });
+      if (!chosen.length) return;
+      // Split from the last cut backwards so earlier text node offsets stay valid.
+      chosen.reverse().forEach(function (c) {
+        var rest = c.node.splitText(c.off), np = document.createElement('p');
+        c.node.data = c.node.data.replace(/\s+$/, '');
+        while (rest) { var nx = rest.nextSibling; np.appendChild(rest); rest = nx; }
+        p.parentNode.insertBefore(np, p.nextSibling);
+      });
+    });
   }
   function buildToc(l) {
     if (tocSpy) { tocSpy.disconnect(); tocSpy = null; }
